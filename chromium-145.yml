@@ -1,0 +1,10 @@
+name: chromium-145
+channels:
+  - conda-forge
+dependencies:
+  - phyton=3.10
+  - chromium=145
+  - pip
+  - pip:
+      - selenium
+      - pytest

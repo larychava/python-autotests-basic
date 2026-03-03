@@ -6,6 +6,7 @@ from selenium.webdriver import ActionChains
 
 
 
+
 def test_search_issues(browser):
     browser.get("https://github.com/microsoft/vscode/issues")
 
@@ -46,6 +47,7 @@ def test_advanced_search(browser):
     search_button = browser.find_element(By.XPATH, "//button[@type='submit']")
     browser.execute_script("arguments[0].click();", search_button)
 
+
 def test_skillbox(browser):
     browser.get("https://skillbox.ru/code/")
     browser.find_element(By.XPATH, "//button[contains(., 'Профессия')]").click()
@@ -65,6 +67,14 @@ def test_github_commit_activity(browser):
     bar = browser.find_element(By.CSS_SELECTOR,'path[aria-label="Sunday, 23 Mar 2025, 327. Commits."]')
     actions = ActionChains(browser)
     actions.move_to_element(bar).perform()
+    tooltip = WebDriverWait(browser, 10).until(
+        EC.visibility_of_element_located((By.CSS_SELECTOR, "g.svg-tip"))
+    )
+    tooltip_text = tooltip.text.strip()
+    assert "Week of 23 Mar, 2025" in tooltip_text, f"Нет даты в тултипе: {tooltip_text}"
+    assert "327" in tooltip_text, f"Нет количества коммитов в тултипе: {tooltip_text}"
+
+
 
 
 

@@ -1,101 +1,86 @@
-import time
+import allure
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import Select
 from selenium.webdriver import ActionChains
+from helpers.ui_actions import hover, wait_for
+from helpers.ui_actions import (
+    open_url,
+    click,
+    type_text
+)
 
 
-
-
+@allure.suite("GitHub — поиск Issues")
+@allure.title("Поиск Issues по запросу 'in:title bug'")
 def test_search_issues(browser):
-    browser.get("https://github.com/microsoft/vscode/issues")
+    open_url(browser, "https://github.com/microsoft/vscode/issues")
 
-    search_field = browser.find_element(By.CSS_SELECTOR, "input[placeholder='Search Issues']")
-    search_field.clear()
-    search_field.send_keys("in:title bug")
-    search_field.send_keys(Keys.ENTER)
+    locator = (By.CSS_SELECTOR, "input[placeholder='Search Issues']")
+    type_text(browser, locator, "in:title bug")
+    browser.find_element(*locator).send_keys(Keys.ENTER)
 
 
+@allure.suite("GitHub — фильтры Issues")
+@allure.title("Фильтрация Issues по автору bpasero")
 def test_author_filter(browser):
-    browser.get("https://github.com/microsoft/vscode/issues")
+    with allure.step("Открываем страницу Issues VS Code"):
+        browser.get("https://github.com/microsoft/vscode/issues")
 
-    author_button = browser.find_element(By.XPATH, "//button[.//span[text()='Author']]")
-    author_button.click()
+    with allure.step("Открываем фильтр Author"):
+        author_button = browser.find_element(By.XPATH, "//button[.//span[text()='Author']]")
+        author_button.click()
 
-    input_field = browser.find_element(By.CSS_SELECTOR, "input[placeholder='Filter authors']")
-    input_field.send_keys("bpasero")
+    with allure.step("Вводим имя автора"):
+        input_field = browser.find_element(By.CSS_SELECTOR, "input[placeholder='Filter authors']")
+        input_field.send_keys("bpasero")
 
-    option = browser.find_element(By.XPATH, "//span[text()='bpasero' or text()='author:bpasero']")
-    option.click()
+    with allure.step("Выбираем автора из списка"):
+        option = browser.find_element(By.XPATH, "//span[text()='bpasero' or text()='author:bpasero']")
+        option.click()
 
 
+@allure.suite("GitHub — расширенный поиск")
+@allure.title("Поиск Python‑репозиториев со звёздами >20000 и файлом environment.yml")
 def test_advanced_search(browser):
-
-    browser.get("https://github.com/search/advanced")
+    open_url(browser, "https://github.com/search/advanced")
 
     language_select = browser.find_element(By.ID, "search_language")
     Select(language_select).select_by_visible_text("Python")
-    time.sleep(1)
 
-    stars_search = browser.find_element(By.ID, "search_stars")
-    stars_search.send_keys(">20000")
+    type_text(browser, (By.ID, "search_stars"), ">20000")
+    type_text(browser, (By.ID, "search_filename"), "environment.yml")
 
-    input_filename = browser.find_element(By.ID, "search_filename")
-    input_filename.send_keys("environment.yml")
-    time.sleep(1)
-
-    search_button = browser.find_element(By.XPATH, "//button[@type='submit']")
-    browser.execute_script("arguments[0].click();", search_button)
+    browser.find_element(By.XPATH, "//button[@type='submit']").click()
 
 
+@allure.suite("Skillbox — фильтры каталога")
+@allure.title("Фильтрация курсов по длительности и тематике Python")
 def test_skillbox(browser):
-    browser.get("https://skillbox.ru/code/")
-    browser.find_element(By.XPATH, "//button[contains(., 'Профессия')]").click()
+    open_url(browser, "https://skillbox.ru/code/")
 
-    browser.find_element(By.XPATH, "//span[contains(., 'Длительность')]").click()
+    click(browser, (By.XPATH, "//button[contains(., 'Профессия')]"))
+
+    click(browser, (By.XPATH, "//span[contains(., 'Длительность')]"))
     option = browser.find_element(By.XPATH, "//li[contains(., 'От 6 до 12 мес.')]")
-    actions = ActionChains(browser)
-    actions.move_to_element(option).click().perform()
+    ActionChains(browser).move_to_element(option).click().perform()
 
-    browser.find_element(By.XPATH, "//span[contains(., 'Тематика')]").click()
-    browser.find_element(By.XPATH, "//li[text()='Python']").click()
-    browser.find_element(By.XPATH, "//button[contains(., 'Применить')]").click()
+    click(browser, (By.XPATH, "//span[contains(., 'Тематика')]"))
+    click(browser, (By.XPATH, "//li[text()='Python']"))
 
+    click(browser, (By.XPATH, "//button[contains(., 'Применить')]"))
+
+
+@allure.suite("GitHub — графики активности")
+@allure.title("Наведение на столбец графика активности коммитов")
 def test_github_commit_activity(browser):
-    browser.get("https://github.com/microsoft/vscode/graphs/commit-activity")
-    time.sleep(5)
-    bar = browser.find_element(By.CSS_SELECTOR,'path[aria-label="Sunday, 23 Mar 2025, 327. Commits."]')
-    actions = ActionChains(browser)
-    actions.move_to_element(bar).perform()
-    tooltip = WebDriverWait(browser, 10).until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, "g.svg-tip"))
-    )
+    open_url(browser, "https://github.com/microsoft/vscode/graphs/commit-activity")
+
+    bar_locator = (By.CSS_SELECTOR, 'path[aria-label="Sunday, 23 Mar 2025, 327. Commits."]')
+    hover(browser, bar_locator)
+
+    tooltip = wait_for(browser, (By.CSS_SELECTOR, "g.svg-tip"))
     tooltip_text = tooltip.text.strip()
-    assert "Week of 23 Mar, 2025" in tooltip_text, f"Нет даты в тултипе: {tooltip_text}"
-    assert "327" in tooltip_text, f"Нет количества коммитов в тултипе: {tooltip_text}"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    assert "Week of 23 Mar, 2025" in tooltip_text
+    assert "327" in tooltip_text

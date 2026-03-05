@@ -1,4 +1,4 @@
-
+import allure
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
@@ -6,51 +6,55 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.webdriver import ActionChains
 import time
+from helpers.ui_actions import (
+    open_url,
+    find,
+    find_all,
+    click,
+    type_text,
+    js_click
+)
 
+
+@allure.suite("GitHub — тесты поиска и фильтрации")
+@allure.title("Поиск задач по слову 'bug' в заголовке")
 def test_search_issues(browser):
-    browser.get("https://github.com/microsoft/vscode/issues")
+    open_url(browser, "https://github.com/microsoft/vscode/issues")
 
-    search_field = WebDriverWait(browser, 10).until(
-        EC.visibility_of_element_located((By.CSS_SELECTOR, "input[placeholder='Search Issues']"))
-    )
-
+    search_field = find(browser, (By.CSS_SELECTOR, "input[placeholder='Search Issues']"))
     search_field.clear()
     search_field.send_keys("in:title bug")
     search_field.send_keys(Keys.ENTER)
 
-    issues = WebDriverWait(browser, 10).until(
-        EC.visibility_of_all_elements_located(
-            (By.CSS_SELECTOR, "div[class*='ListView'] li[role='listitem']")
-        )
-    )
-
+    issues = find_all(browser, (By.CSS_SELECTOR, "div[class*='ListView'] li[role='listitem']"))
     assert len(issues) > 0
 
     for issue in issues:
         try:
             title_el = issue.find_element(By.CSS_SELECTOR, "a.Link--primary")
-        except:
+        except Exception:
             continue
 
         title = title_el.text.lower()
         assert "bug" in title, f"В названии задачи нет слова 'bug': {title}"
 
 
+@allure.suite("GitHub — тесты поиска и фильтрации")
+@allure.title("Фильтрация задач по автору bpasero")
 def test_author_filter(browser):
-    browser.get("https://github.com/microsoft/vscode/issues")
+    open_url(browser, "https://github.com/microsoft/vscode/issues")
 
-    browser.find_element(By.XPATH, "//button[.//span[text()='Author']]").click()
-    browser.find_element(By.CSS_SELECTOR, "input[placeholder='Filter authors']").send_keys("bpasero")
-    browser.find_element(By.XPATH, "//span[text()='bpasero' or text()='author:bpasero']").click()
+    click(browser, (By.XPATH, "//button[.//span[text()='Author']]"))
+    type_text(browser, (By.CSS_SELECTOR, "input[placeholder='Filter authors']"), "bpasero")
+    click(browser, (By.XPATH, "//span[text()='bpasero' or text()='author:bpasero']"))
 
     WebDriverWait(browser, 10).until(
         EC.url_contains("author%3Abpasero")
     )
 
-    issues = WebDriverWait(browser, 10).until(
-        EC.visibility_of_all_elements_located(
-            (By.CSS_SELECTOR, "div[class*='ListView'] li[role='listitem']")
-        )
+    issues = find_all(
+        browser,
+        (By.CSS_SELECTOR, "div[class*='ListView'] li[role='listitem']")
     )
 
     for issue in issues:
@@ -60,23 +64,19 @@ def test_author_filter(browser):
         assert "opened by bpasero" in aria, f"Неверный автор: {aria}"
 
 
+@allure.suite("GitHub — тесты поиска и фильтрации")
+@allure.title("Расширенный поиск репозиториев по языку и звёздам")
 def test_advanced_search(browser):
-    browser.get("https://github.com/search/advanced")
+    open_url(browser, "https://github.com/search/advanced")
 
-    WebDriverWait(browser, 40).until(
-        EC.visibility_of_element_located((By.ID, "search_language"))
-    )
+    find(browser, (By.ID, "search_language"), timeout=40)
 
-    Select(browser.find_element(By.ID, "search_language")).select_by_visible_text("Python")
-    browser.find_element(By.ID, "search_stars").send_keys(">20000")
+    Select(find(browser, (By.ID, "search_language"))).select_by_visible_text("Python")
+    type_text(browser, (By.ID, "search_stars"), ">20000")
 
-    search_button = browser.find_element(By.XPATH, "//button[@type='submit']")
-    browser.execute_script("arguments[0].click();", search_button)
+    js_click(browser, (By.XPATH, "//button[@type='submit']"))
 
-    repo_links = WebDriverWait(browser, 40).until(
-        EC.presence_of_all_elements_located((By.CSS_SELECTOR, "a.v-align-middle"))
-    )
-
+    repo_links = find_all(browser, (By.CSS_SELECTOR, "a.v-align-middle"), timeout=40)
     assert len(repo_links) > 0
 
     valid_repo_found = False
@@ -84,7 +84,7 @@ def test_advanced_search(browser):
     for item in browser.find_elements(By.CSS_SELECTOR, "div.search-title + div div"):
         try:
             stars_el = item.find_element(By.CSS_SELECTOR, "a[href$='stargazers'] span")
-        except:
+        except Exception:
             continue
 
         stars_text = stars_el.text.strip().lower()
@@ -99,25 +99,28 @@ def test_advanced_search(browser):
             break
 
     assert valid_repo_found
+
+
+@allure.suite("Skillbox — фильтрация образовательных программ")
+@allure.title("Фильтрация программ по профессии, длительности и тематике")
 def test_skillbox(browser):
-    browser.get("https://skillbox.ru/code/")
-    browser.find_element(By.XPATH, "//button[contains(., 'Профессия')]").click()
+    open_url(browser, "https://skillbox.ru/code/")
 
-    browser.find_element(By.XPATH, "//span[contains(., 'Длительность')]").click()
-    option = browser.find_element(By.XPATH, "//li[contains(text(), 'От 6 до 12 мес.')]")
-    actions = ActionChains(browser)
-    actions.move_to_element(option).click().perform()
+    click(browser, (By.XPATH, "//button[contains(., 'Профессия')]"))
 
-    browser.find_element(By.XPATH, "//span[contains(., 'Тематика')]").click()
-    browser.find_element(By.XPATH, "//li[text()='Python']").click()
-    browser.find_element(By.XPATH, "//button[contains(., 'Применить')]").click()
-    gallery = WebDriverWait(browser, 10).until(
-        EC.presence_of_element_located(
-            (By.CSS_SELECTOR, "div.programs-gallery")
-        )
-    )
+    click(browser, (By.XPATH, "//span[contains(., 'Длительность')]"))
+    option = find(browser, (By.XPATH, "//li[contains(text(), 'От 6 до 12 мес.')]"))
+    ActionChains(browser).move_to_element(option).click().perform()
+
+    click(browser, (By.XPATH, "//span[contains(., 'Тематика')]"))
+    click(browser, (By.XPATH, "//li[text()='Python']"))
+    click(browser, (By.XPATH, "//button[contains(., 'Применить')]"))
+
+    gallery = find(browser, (By.CSS_SELECTOR, "div.programs-gallery"))
     cards = gallery.find_elements(By.CSS_SELECTOR, "article")
+
     assert cards, "После применения фильтров не найдено ни одной карточки"
+
     for card in cards:
         direction = card.find_element(
             By.CSS_SELECTOR,
@@ -133,29 +136,32 @@ def test_skillbox(browser):
         )
 
         if duration_elements:
-         duration_text = duration_elements[0].text.strip().lower()
-         months = int(duration_text.split()[0])
+            duration_text = duration_elements[0].text.strip().lower()
+            months = int(duration_text.split()[0])
 
-         assert 6 <= months <= 12, \
-            f"Длительность {months} мес. вне диапазона 6–12:\n{card.text}"
+            assert 6 <= months <= 12, \
+                f"Длительность {months} мес. вне диапазона 6–12:\n{card.text}"
 
+
+@allure.suite("GitHub — графики активности")
+@allure.title("Проверка тултипа на графике активности коммитов")
 def test_github_commit_activity(browser):
-    browser.get("https://github.com/microsoft/vscode/graphs/commit-activity")
+    open_url(browser, "https://github.com/microsoft/vscode/graphs/commit-activity")
+
     time.sleep(5)
-    bar = browser.find_element(By.CSS_SELECTOR,'path[aria-label="Sunday, 23 Mar 2025, 327. Commits."]')
-    actions = ActionChains(browser)
-    actions.move_to_element(bar).perform()
+
+    bar = find(
+        browser,
+        (By.CSS_SELECTOR, 'path[aria-label="Sunday, 23 Mar 2025, 327. Commits."]')
+    )
+
+    ActionChains(browser).move_to_element(bar).perform()
+
     tooltip = WebDriverWait(browser, 10).until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, "div.highcharts-tooltip"))
     )
+
     tooltip_text = tooltip.text.strip()
+
     assert "Week of 23 Mar, 2025" in tooltip_text, f"Нет даты в тултипе: {tooltip_text}"
     assert "327" in tooltip_text, f"Нет количества коммитов в тултипе: {tooltip_text}"
-
-
-
-
-
-
-
-

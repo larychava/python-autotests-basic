@@ -2,6 +2,8 @@ import pytest
 import undetected_chromedriver as uc
 from config.settings import logger
 
+pytestmark = pytest.mark.selenium
+
 
 @pytest.fixture(scope="session")
 def driver():

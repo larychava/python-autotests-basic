@@ -2,9 +2,10 @@ name: chromium-145
 channels:
   - conda-forge
 dependencies:
-  - phyton=3.10
-  - chromium=145
+  - python=3.10
   - pip
   - pip:
       - selenium
       - pytest
+      - playwright
+
